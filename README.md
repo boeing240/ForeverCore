@@ -74,6 +74,9 @@ Building the image yourself instead: `docker compose build` and set `IMAGE=forev
 
 ### Troubleshooting
 
+- **The launcher cannot find the game** — it searches Desktop, Downloads, Documents and drive roots for 25 s only;
+  a client under `Program Files` is often missed, pick the folder once (it is saved in
+  `%APPDATA%\forever-launcher\client.txt`).
 - **Login works, realm list is empty** — `worldserver` is not up, or `auth.realmlist.flag != 0`.
 - **WOW51900319 / "server identity check failed"** — the CA is not trusted (`trust-windows.ps1`) or the game
   was not started through the launcher.
