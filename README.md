@@ -27,55 +27,7 @@ PowerShell helpers become the `bash` scripts next to them.
 
 ---
 
-## Upstream ForeverCore
-
-Built on [TrinityCore](https://github.com/TrinityCore/TrinityCore). ForeverCore is our own core now, made for the WoW Forever client, the same way other cores use TrinityCore as their base.
-
-### [Download latest launcher](https://github.com/Karrz1/Karrz-playerbots-wow-forever/releases/latest/download/WoWForeverLauncher.exe)
-
-Built ForeverCore yourself, or joining a friend? Put `WoWForeverLauncher.exe` in any folder, start it, pick join and
-enter the server's address. Send the same link to friends who want to join.
-
-A server for the **WoW Forever client (Classic 1.60.1, build 70938)**, based on TrinityCore. Older supported builds (70888, 70790 and the rest in `repack/client-builds.txt`) keep working.
-
-- Blizzlike: it plays like Blizzard's realms. Fixes come from real game data or fix the server itself.
-- No custom items, quests or rates. Every option starts at Blizzard's setting.
-- Free to copy, change and share under the GPL-2.0.
-
-**Want to play?** Download the Windows repack from the
-[latest release](https://github.com/Karrz1/Karrz-playerbots-wow-forever/releases/latest) (the
-`WoW-Forever-Bots-<version>.zip` file). You turn bots on or off when you start it.
-
-## Run the server in Docker (this fork)
-
-A complete self-hosted server — MySQL, worldserver, bnetserver — in containers, built from this branch
-(`forever-bots`: TrinityCore + the PlayerbotV2 bot module). No Windows build and no C++ toolchain needed;
-the client stays on your PC.
-
-**Image:** `ghcr.io/boeing240/forevercore:forever-bots` (plus immutable `sha-<commit>` tags), built and
-published by [`.github/workflows/docker-image.yml`](.github/workflows/docker-image.yml).
-
-### Quick start
-
-```powershell
-git clone --depth 1 --branch docker https://github.com/boeing240/ForeverCore.git forever-docker
-cd forever-docker
-cp .env.example .env                              # set DB passwords, DATA_DIR, CLIENT_DIR
-
-powershell -File docker/scripts/make-certs.ps1    # own CA + certificate for trinity.actual.battle.net
-powershell -File docker/trust-windows.ps1         # once, as administrator: trust the CA, add the hosts line
-docker compose run --rm extract                   # maps/vmaps/mmaps from your own client (30-120 min, once)
-powershell -File docker/scripts/fetch-db.ps1      # world/hotfixes from the official DB release + auth/characters/playerbot
-docker compose up -d                              # first start imports the databases (20-40 min)
-docker compose logs -f worldserver | Select-String "ready"
-```
-
-Create your account in the server console — `docker attach wf-worldserver`, then
-`bnetaccount create you@local yourpassword` (and `account set gmlevel you@local 3 -1` for GM commands),
-leave the console with `Ctrl+P`, `Ctrl+Q` — **not** `Ctrl+C`.
-
-Start the game with `WoWForeverLauncher.exe` (it injects the world key into the client), log in to realm
-`Trinity`, open the bot window with `/fb` or call them with `.summon all`.
+## Docker: details
 
 ### Layout
 
@@ -129,6 +81,27 @@ add your own overrides there, they load in alphabetical order and the last value
 - **Start over** — `docker compose down -v` (characters are lost).
 
 Полное руководство на русском: [docker/README.md](docker/README.md).
+
+---
+
+## Upstream ForeverCore
+
+Built on [TrinityCore](https://github.com/TrinityCore/TrinityCore). ForeverCore is our own core now, made for the WoW Forever client, the same way other cores use TrinityCore as their base.
+
+### [Download latest launcher](https://github.com/Karrz1/Karrz-playerbots-wow-forever/releases/latest/download/WoWForeverLauncher.exe)
+
+Built ForeverCore yourself, or joining a friend? Put `WoWForeverLauncher.exe` in any folder, start it, pick join and
+enter the server's address. Send the same link to friends who want to join.
+
+A server for the **WoW Forever client (Classic 1.60.1, build 70938)**, based on TrinityCore. Older supported builds (70888, 70790 and the rest in `repack/client-builds.txt`) keep working.
+
+- Blizzlike: it plays like Blizzard's realms. Fixes come from real game data or fix the server itself.
+- No custom items, quests or rates. Every option starts at Blizzard's setting.
+- Free to copy, change and share under the GPL-2.0.
+
+**Want to play?** Download the Windows repack from the
+[latest release](https://github.com/Karrz1/Karrz-playerbots-wow-forever/releases/latest) (the
+`WoW-Forever-Bots-<version>.zip` file). You turn bots on or off when you start it.
 
 ## Build it with us
 
