@@ -1,5 +1,8 @@
 # ForeverCore в Docker — соло-сервер WoW Forever (1.60.x) с ботами
 
+> Английская версия этого гайда — в корневом [README.md](../README.md), раздел *Run the server in Docker*.
+> Этот файл — полное русское руководство.
+
 Готовый стек: MySQL 8.4 + `worldserver` + `bnetserver` в контейнерах, ядро — ветка
 `forever-bots` этого форка (TrinityCore + модуль PlayerbotV2). Клиент остаётся на Windows.
 Образ собирается в CI и публикуется в GHCR, так что локально компилировать ничего не нужно.
