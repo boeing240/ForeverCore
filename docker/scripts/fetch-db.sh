@@ -5,7 +5,7 @@
 #   Linux/macOS:  bash docker/scripts/fetch-db.sh
 #   Windows:      powershell -File docker/scripts/fetch-db.ps1      (same thing inside a container)
 #
-# Needs: curl, 7z (p7zip), tar. Safe to run again.
+# Needs: curl, 7z (p7zip). Safe to run again.
 set -euo pipefail
 
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
@@ -20,25 +20,24 @@ TMP=$(mktemp -d)
 trap 'rm -rf "$TMP"' EXIT
 
 say() { printf '\033[36m==> %s\033[0m\n' "$*"; }
+# GitHub JSON puts a space after the colon: "tag_name": "value"
+json_value() { sed -n 's/.*"'"$1"'": *"\([^"]*\)".*/\1/p' | head -1; }
 
 say "Looking for the latest database release (forever-tdb-*)"
-tag=$(curl -fsSL "$API/releases?per_page=30" \
-      | tr ',' '\n' | grep -o '"tag_name":"forever-tdb-[^"]*"' | head -1 | sed 's/.*"\(forever-tdb-[^"]*\)"/\1/')
-[ -n "${tag:-}" ] || { echo "no forever-tdb-* release found" >&2; exit 1; }
+tag=$(curl -fsSL "$API/releases?per_page=50" | tr ',' '\n' | grep '"tag_name"' | grep -o '"forever-tdb-[^"]*"' | tr -d '"' | head -1)
+[ -n "${tag:-}" ] || { echo "no forever-tdb-* release found in $UPSTREAM_REPO" >&2; exit 1; }
 echo "    release: $tag"
 
-url=$(curl -fsSL "$API/releases/tags/$tag" \
-      | tr ',' '\n' | grep -o '"browser_download_url":"[^"]*TDB_full_forever[^"]*\.7z"' \
-      | head -1 | sed 's/.*"\(https[^"]*\)"/\1/')
-[ -n "${url:-}" ] || { echo "no TDB_full_forever*.7z in $tag" >&2; exit 1; }
+url=$(curl -fsSL "$API/releases/tags/$tag" | tr ',' '\n' | grep '"browser_download_url"' | grep -o '"https[^"]*TDB_full_forever[^"]*\.7z"' | tr -d '"' | head -1)
+[ -n "${url:-}" ] || { echo "no TDB_full_forever*.7z asset in $tag" >&2; exit 1; }
 
 say "Downloading $(basename "$url")"
 curl -fL --retry 3 -o "$TMP/tdb.7z" "$url"
 7z x -y -o"$TMP/x" "$TMP/tdb.7z" >/dev/null
 
-world=$(ls "$TMP"/x/TDB_full_world_*.sql 2>/dev/null | head -1)
-hotfix=$(ls "$TMP"/x/TDB_full_hotfixes_*.sql 2>/dev/null | head -1)
-[ -n "$world" ] && [ -n "$hotfix" ] || { echo "the archive has no TDB_full_world/hotfixes .sql" >&2; exit 1; }
+world=$(ls "$TMP"/x/TDB_full_world_*.sql 2>/dev/null | head -1 || true)
+hotfix=$(ls "$TMP"/x/TDB_full_hotfixes_*.sql 2>/dev/null | head -1 || true)
+[ -n "${world:-}" ] && [ -n "${hotfix:-}" ] || { echo "the archive has no TDB_full_world/hotfixes .sql" >&2; exit 1; }
 
 say "world.sql / hotfixes.sql"
 { echo 'USE `world`;';    cat "$world";  } > "$OUT/20-world.sql"
