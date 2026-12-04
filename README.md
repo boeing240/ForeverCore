@@ -17,6 +17,32 @@ A server for the **WoW Forever client (Classic 1.60.1, build 70938)**, based on 
 [latest release](https://github.com/Karrz1/Karrz-playerbots-wow-forever/releases/latest) (the
 `WoW-Forever-Bots-<version>.zip` file). You turn bots on or off when you start it.
 
+### Run the server in Docker (this fork)
+
+This fork adds a container image, so you do not need a Windows build or a C++ toolchain to host the server:
+
+```powershell
+git clone --depth 1 --branch docker https://github.com/boeing240/ForeverCore.git forever-docker
+cd forever-docker
+cp .env.example .env          # set the passwords, DATA_DIR and CLIENT_DIR
+powershell -File docker/scripts/make-certs.ps1    # local CA + certificate for trinity.actual.battle.net
+powershell -File docker/scripts/fetch-db.ps1      # world/hotfixes from the official DB release + auth/characters/playerbot
+docker compose up -d                              # MySQL + worldserver + bnetserver
+```
+
+Game data (maps, vmaps, mmaps) is extracted from your own client once:
+`docker compose run --rm extract`. Accounts are created in the worldserver console
+(`bnetaccount create you@local yourpassword`); the game itself is started with
+`WoWForeverLauncher.exe`, realm `Trinity`, bots with `/fb`.
+
+The image is built from this branch by [`.github/workflows/docker-image.yml`](.github/workflows/docker-image.yml)
+and published as `ghcr.io/boeing240/forevercore:forever-bots` (plus immutable `sha-<commit>` tags).
+The workflow merges `Karrz1/ForeverCore:forever-bots` weekly and rebuilds; run it by hand with
+*Actions → docker-image → Run workflow*, then `docker compose pull && docker compose up -d`.
+
+Full guide — certificates and hosts on Windows, bots, solo raids, updating, troubleshooting:
+[docker/README.md](docker/README.md).
+
 ## Build it with us
 
 ForeverCore is made by the people who play on it. Every bug report, fix and packet capture makes it better for everyone,
