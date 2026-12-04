@@ -1,6 +1,5 @@
-# Windows: выпускает сертификаты в docker/certs через одноразовый alpine-контейнер (openssl внутри).
+# Windows: issues the certificates into docker/certs through a throwaway alpine container (openssl inside).
 #   powershell -File docker/scripts/make-certs.ps1
-param()
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 $certs = Join-Path $root 'docker\certs'
@@ -15,4 +14,4 @@ docker run --rm `
 if ($LASTEXITCODE -ne 0) { throw "make-certs failed (exit $LASTEXITCODE)" }
 
 Get-ChildItem $certs | Select-Object Name, Length | Format-Table -AutoSize
-Write-Host 'Готово. Теперь один раз от администратора: powershell -File docker/trust-windows.ps1' -ForegroundColor Green
+Write-Host 'Done. Now once as administrator: powershell -File docker/trust-windows.ps1' -ForegroundColor Green
