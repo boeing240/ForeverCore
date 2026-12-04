@@ -3,7 +3,12 @@
 name: wowforever
 
 x-server: &server
-  image: ${IMAGE:-ghcr.io/boeing240/forevercore:forever-bots}
+  # IMAGE is set in .env: the CI-built image, or your own tag. Without it compose builds from the Dockerfile here.
+  image: ${IMAGE:-forevercore:local}
+  build:
+    context: .
+    args:
+      GIT_COMMIT: ${GIT_COMMIT:-local}
   restart: unless-stopped
   stdin_open: true          # worldserver console: docker attach to create accounts, run GM commands
   # the server must resolve the login hostname itself, otherwise bnetserver hands out no realm
