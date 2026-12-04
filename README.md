@@ -72,12 +72,27 @@ Locally: `docker compose pull && docker compose up -d`. Database updates are app
 
 Building the image yourself instead: `docker compose build` and set `IMAGE=forevercore:local` in `.env`.
 
+### Client builds
+
+`docker/entrypoint.sh` writes `Realm.AlsoAcceptBuilds` (env `ACCEPT_BUILDS`, default `71139`) into both
+`worldserver.conf` and `bnetserver.conf`, and `Network.SkipBuildAuthKeyCheck = 1` — the 71139 client has no
+known auth key. The realm itself stays on the build the database ships with; a newer client joins it through
+`AlsoAcceptBuilds`. When Blizzard ships another build, add it: `ACCEPT_BUILDS=71139,71250 docker compose up -d`.
+
+Config files are read from `/opt/forever/etc/worldserver.conf.d` — that is where the core looks for
+`<conf>.d`, **not** next to the `-c` file. In this stack that directory is `docker/conf.d` (mounted read-only);
+add your own overrides there, they load in alphabetical order and the last value wins.
+
 ### Troubleshooting
 
 - **The launcher cannot find the game** — it searches Desktop, Downloads, Documents and drive roots for 25 s only;
   a client under `Program Files` is often missed, pick the folder once (it is saved in
   `%APPDATA%\forever-launcher\client.txt`).
 - **Login works, realm list is empty** — `worldserver` is not up, or `auth.realmlist.flag != 0`.
+  A realm row whose `gamebuild` differs from the client is hidden too: either add the build to
+  `Realm.AlsoAcceptBuilds` (see above) or set `UPDATE auth.realmlist SET gamebuild=<build> WHERE id=70`.
+- **`WOW51900319` on login** — the client build is not accepted (see above) or `Network.SkipBuildAuthKeyCheck`
+  is 0; check `docker compose logs worldserver | Select-String "HandleAuthSession"`.
 - **WOW51900319 / "server identity check failed"** — the CA is not trusted (`trust-windows.ps1`) or the game
   was not started through the launcher.
 - **`database structure is not up to date`** — the first import did not finish: `docker compose logs db`.
