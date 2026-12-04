@@ -27,6 +27,7 @@ if [ ! -f "$CONF_DIR/worldserver.conf" ]; then
     cp "$ETC_DIR/worldserver.conf.dist" "$CONF_DIR/worldserver.conf"
     sed -i \
         -e 's|^DataDir *=.*|DataDir = "/data"|' \
+        -e 's|^SourceDirectory *=.*|SourceDirectory = "/src"|' \
         -e 's|^LogsDir *=.*|LogsDir = "/logs"|' \
         -e 's|^RealmID *=.*|RealmID = 70|' \
         -e 's|^BindIP *=.*|BindIP = "0.0.0.0"|' \
