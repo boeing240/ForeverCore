@@ -1,0 +1,11 @@
+# Контекст сборки: исходники ядра нужны, .git и локальные артефакты — нет.
+.git
+.github
+build
+*.md
+docker/db/init/*.sql
+docker/certs
+conf
+logs
+data
+.env
