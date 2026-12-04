@@ -113,6 +113,9 @@ docker compose build
 
 ## Частые проблемы
 
+- **Лаунчер не находит игру** — он ищет `.build.info` только в Desktop/Downloads/Documents и корнях дисков
+  и всего 25 секунд; клиент в `Program Files` часто не успевает найтись — укажите папку один раз вручную,
+  она сохраняется в `%APPDATA%\forever-launcher\client.txt`.
 - **Клиент логинится, но список реалмов пуст** — не запущен `worldserver`, либо в `auth.realmlist`
   `flag != 0`. `docker compose logs worldserver | Select-String "ready"`.
 - **WOW51900319 / server identity check failed** — не установлен CA (`trust-windows.ps1`) или
