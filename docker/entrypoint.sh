@@ -17,14 +17,24 @@ ACCEPT_BUILDS=${ACCEPT_BUILDS:-71139}
 
 mkdir -p "$CONF_DIR" /logs /data
 
-# set_key <file> <key> <value>: replace the key in place, or append it once
+# set_key <file> <key> <value>: set the key exactly once (a duplicate key makes the core refuse to start).
+# Commented lines are left alone; if the key appears more than once, the extra lines are dropped.
 set_key() {
     local file=$1 key=$2 value=$3
-    if grep -qE "^${key}[[:space:]]*=" "$file"; then
-        sed -i -E "s|^${key}[[:space:]]*=.*|${key} = ${value}|" "$file"
-    else
-        printf '\n%s = %s\n' "$key" "$value" >> "$file"
-    fi
+    awk -v k="$key" -v v="$value" '
+        /^[ \t]*#/ || /^[ \t]*$/ { print; next }
+        {
+            line = $0
+            i = index(line, "=")
+            if (i > 0) {
+                kk = substr(line, 1, i - 1)
+                gsub(/^[ \t]+|[ \t]+$/, "", kk)
+                if (kk == k) { if (!done) { print k " = " v; done = 1 } ; next }
+            }
+            print line
+        }
+        END { if (!done) print k " = " v }
+    ' "$file" > "$file.tmp" && mv "$file.tmp" "$file"
 }
 
 W="$CONF_DIR/worldserver.conf"
