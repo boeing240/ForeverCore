@@ -37,10 +37,12 @@ FROM ubuntu:24.04
 ENV DEBIAN_FRONTEND=noninteractive
 RUN apt-get update && apt-get install -y --no-install-recommends \
         libmysqlclient-dev libssl-dev libbz2-dev libreadline-dev libncurses-dev libboost-all-dev \
-        ca-certificates tzdata bash \
+        mysql-client ca-certificates tzdata bash \
     && rm -rf /var/lib/apt/lists/*
 
 COPY --from=build /opt/forever /opt/forever
+# worldserver applies database updates with the mysql CLI, reading the SQL from the build's source tree
+COPY --from=build /src/sql /src/sql
 COPY docker/conf.d /opt/forever/conf.d-seed
 COPY docker/entrypoint.sh /usr/local/bin/forever-entrypoint.sh
 RUN chmod +x /usr/local/bin/forever-entrypoint.sh
