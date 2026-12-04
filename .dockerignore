@@ -1,4 +1,4 @@
-# Контекст сборки: исходники ядра нужны, .git и локальные артефакты — нет.
+# Build context: the core sources are needed, .git and local artifacts are not.
 .git
 .github
 build
