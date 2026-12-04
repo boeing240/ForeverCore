@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # First-run configuration for the ForeverCore containers.
-# The image ships the stock .conf.dist files; this script copies them into the mounted
-# /etc/forever on the first start and points them at the docker network (db), /data, /logs
-# and /certs. Everything it writes lands on the host mount, so edits survive restarts.
+# Copies the stock .conf.dist files into the mounted /etc/forever on the first start and points them at the
+# docker network (db), /data, /logs and /certs. Safe to run on every start: every key it owns is set in place,
+# never appended twice (a duplicate key makes the core refuse to start).
 set -euo pipefail
 
 CONF_DIR=${CONF_DIR:-/etc/forever}
@@ -11,49 +11,53 @@ DB_HOST=${DB_HOST:-db}
 DB_PORT=${DB_PORT:-3306}
 DB_USER=${DB_USER:-trinity}
 DB_PASSWORD=${DB_PASSWORD:-trinity}
-# The Forever client build this server accepts on top of the realm's own build.
+# Extra Forever client builds this server accepts besides the realm's own build.
 # 71139 has no known auth key, hence Network.SkipBuildAuthKeyCheck = 1 below.
 ACCEPT_BUILDS=${ACCEPT_BUILDS:-71139}
 
 mkdir -p "$CONF_DIR" /logs /data
 
-esc() { printf '%s' "$1" | sed -e 's/[\/&|]/\\&/g'; }
-PW=$(esc "$DB_PASSWORD")
+# set_key <file> <key> <value>: replace the key in place, or append it once
+set_key() {
+    local file=$1 key=$2 value=$3
+    if grep -qE "^${key}[[:space:]]*=" "$file"; then
+        sed -i -E "s|^${key}[[:space:]]*=.*|${key} = ${value}|" "$file"
+    else
+        printf '\n%s = %s\n' "$key" "$value" >> "$file"
+    fi
+}
 
-if [ ! -f "$CONF_DIR/worldserver.conf" ]; then
-    echo "[entrypoint] writing $CONF_DIR/worldserver.conf from worldserver.conf.dist"
-    cp "$ETC_DIR/worldserver.conf.dist" "$CONF_DIR/worldserver.conf"
-    sed -i \
-        -e 's|^DataDir *=.*|DataDir = "/data"|' \
-        -e 's|^SourceDirectory *=.*|SourceDirectory = "/src"|' \
-        -e 's|^LogsDir *=.*|LogsDir = "/logs"|' \
-        -e 's|^RealmID *=.*|RealmID = 70|' \
-        -e 's|^BindIP *=.*|BindIP = "0.0.0.0"|' \
-        -e 's|^Network.SkipBuildAuthKeyCheck *=.*|Network.SkipBuildAuthKeyCheck = 1|' \
-        -e "s|^LoginDatabaseInfo *=.*|LoginDatabaseInfo = \"$DB_HOST;$DB_PORT;$DB_USER;$PW;auth\"|" \
-        -e "s|^WorldDatabaseInfo *=.*|WorldDatabaseInfo = \"$DB_HOST;$DB_PORT;$DB_USER;$PW;world\"|" \
-        -e "s|^CharacterDatabaseInfo *=.*|CharacterDatabaseInfo = \"$DB_HOST;$DB_PORT;$DB_USER;$PW;characters\"|" \
-        -e "s|^HotfixDatabaseInfo *=.*|HotfixDatabaseInfo = \"$DB_HOST;$DB_PORT;$DB_USER;$PW;hotfixes\"|" \
-        "$CONF_DIR/worldserver.conf"
-    printf '\nRealm.AlsoAcceptBuilds = "%s"\nNetwork.EnterEncryptedModeRegionGroup = 8\nExpansion = 0\n' "$ACCEPT_BUILDS" >> "$CONF_DIR/worldserver.conf"
+W="$CONF_DIR/worldserver.conf"
+if [ ! -f "$W" ]; then
+    echo "[entrypoint] writing $W from worldserver.conf.dist"
+    cp "$ETC_DIR/worldserver.conf.dist" "$W"
 fi
+set_key "$W" DataDir '/data'
+set_key "$W" SourceDirectory '/src'
+set_key "$W" LogsDir '/logs'
+set_key "$W" RealmID '70'
+set_key "$W" BindIP '"0.0.0.0"'
+set_key "$W" Expansion '0'
+set_key "$W" Network.SkipBuildAuthKeyCheck '1'
+set_key "$W" Network.EnterEncryptedModeRegionGroup '8'
+set_key "$W" Realm.AlsoAcceptBuilds "\"$ACCEPT_BUILDS\""
+set_key "$W" LoginDatabaseInfo "\"$DB_HOST;$DB_PORT;$DB_USER;$DB_PASSWORD;auth\""
+set_key "$W" WorldDatabaseInfo "\"$DB_HOST;$DB_PORT;$DB_USER;$DB_PASSWORD;world\""
+set_key "$W" CharacterDatabaseInfo "\"$DB_HOST;$DB_PORT;$DB_USER;$DB_PASSWORD;characters\""
+set_key "$W" HotfixDatabaseInfo "\"$DB_HOST;$DB_PORT;$DB_USER;$DB_PASSWORD;hotfixes\""
 
-if [ ! -f "$CONF_DIR/bnetserver.conf" ]; then
-    echo "[entrypoint] writing $CONF_DIR/bnetserver.conf from bnetserver.conf.dist"
-    cp "$ETC_DIR/bnetserver.conf.dist" "$CONF_DIR/bnetserver.conf"
-    sed -i \
-        -e 's|^BindIP *=.*|BindIP = "0.0.0.0"|' \
-        -e 's|^CertificatesFile *=.*|CertificatesFile = "/certs/chain.pem"|' \
-        -e 's|^PrivateKeyFile *=.*|PrivateKeyFile = "/certs/server.key"|' \
-        -e 's|^LoginREST.ExternalAddress *=.*|LoginREST.ExternalAddress = "trinity.actual.battle.net"|' \
-        -e 's|^LoginREST.LocalAddress *=.*|LoginREST.LocalAddress = "trinity.actual.battle.net"|' \
-        -e "s|^LoginDatabaseInfo *=.*|LoginDatabaseInfo = \"$DB_HOST;$DB_PORT;$DB_USER;$PW;auth\"|" \
-        "$CONF_DIR/bnetserver.conf"
-    # the Forever client only accepts this content set id
-    grep -q '^Realm.CfgContentSetID' "$CONF_DIR/bnetserver.conf" \
-        && sed -i 's|^Realm.CfgContentSetID *=.*|Realm.CfgContentSetID = 137|' "$CONF_DIR/bnetserver.conf" \
-        || printf '\nRealm.CfgContentSetID = 137\n' >> "$CONF_DIR/bnetserver.conf"
-    printf '\nRealm.AlsoAcceptBuilds = "%s"\n' "$ACCEPT_BUILDS" >> "$CONF_DIR/bnetserver.conf"
+B="$CONF_DIR/bnetserver.conf"
+if [ ! -f "$B" ]; then
+    echo "[entrypoint] writing $B from bnetserver.conf.dist"
+    cp "$ETC_DIR/bnetserver.conf.dist" "$B"
 fi
+set_key "$B" BindIP '"0.0.0.0"'
+set_key "$B" CertificatesFile '"/certs/chain.pem"'
+set_key "$B" PrivateKeyFile '"/certs/server.key"'
+set_key "$B" LoginREST.ExternalAddress '"trinity.actual.battle.net"'
+set_key "$B" LoginREST.LocalAddress '"trinity.actual.battle.net"'
+set_key "$B" Realm.CfgContentSetID '137'
+set_key "$B" Realm.AlsoAcceptBuilds "\"$ACCEPT_BUILDS\""
+set_key "$B" LoginDatabaseInfo "\"$DB_HOST;$DB_PORT;$DB_USER;$DB_PASSWORD;auth\""
 
 exec "$@"
