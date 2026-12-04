@@ -1,4 +1,33 @@
-# ForeverCore
+# ForeverCore + Docker
+
+[![docker-image](https://github.com/boeing240/ForeverCore/actions/workflows/docker-image.yml/badge.svg)](https://github.com/boeing240/ForeverCore/actions/workflows/docker-image.yml)
+[![ghcr.io](https://img.shields.io/badge/ghcr.io-forevercore%3Aforever--bots-2496ED?logo=docker&logoColor=white)](https://github.com/boeing240/ForeverCore/pkgs/container/forevercore)
+[![license](https://img.shields.io/badge/license-GPL--2.0-blue)](COPYING)
+
+A self-hosted **WoW Forever 1.60.x** server with player bots — MySQL, worldserver and bnetserver in
+containers, built from this fork's `forever-bots` branch. No Windows build, no C++ toolchain; the game
+client stays on your PC. The image is rebuilt every week from `Karrz1/ForeverCore:forever-bots`, so it
+does not fall behind upstream fixes.
+
+```powershell
+git clone --depth 1 --branch docker https://github.com/boeing240/ForeverCore.git forever-docker
+cd forever-docker && cp .env.example .env       # set DB passwords, DATA_DIR, CLIENT_DIR
+powershell -File docker/scripts/make-certs.ps1  # local CA + certificate for trinity.actual.battle.net
+powershell -File docker/scripts/fetch-db.ps1    # world/hotfixes from the official DB release
+docker compose up -d                            # MySQL + worldserver + bnetserver
+```
+
+Then, once: `powershell -File docker/trust-windows.ps1` (administrator — trusts the CA, adds the hosts
+line) and `docker compose run --rm extract` (maps/navmesh from your own client). Accounts are created in
+the worldserver console with `bnetaccount create`; the game is started through `WoWForeverLauncher.exe`,
+realm `Trinity`, bots with `/fb`.
+
+**Full guide:** [docker/README.md](docker/README.md). Linux/macOS hosts work the same way — only the two
+PowerShell helpers become the `bash` scripts next to them.
+
+---
+
+## Upstream ForeverCore
 
 Built on [TrinityCore](https://github.com/TrinityCore/TrinityCore). ForeverCore is our own core now, made for the WoW Forever client, the same way other cores use TrinityCore as their base.
 
