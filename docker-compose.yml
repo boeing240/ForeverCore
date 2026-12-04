@@ -5,6 +5,7 @@ name: wowforever
 x-server: &server
   image: ${IMAGE:-ghcr.io/boeing240/forevercore:forever-bots}
   restart: unless-stopped
+  stdin_open: true          # worldserver console: docker attach to create accounts, run GM commands
   # the server must resolve the login hostname itself, otherwise bnetserver hands out no realm
   extra_hosts:
     - "trinity.actual.battle.net:127.0.0.1"
