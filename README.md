@@ -41,9 +41,10 @@ PowerShell helpers become the `bash` scripts next to them.
 | `docker/certs/` | local CA + `trinity.actual.battle.net` certificate |
 | `docker/scripts/` | `fetch-db`, `make-certs` |
 
-Configs live on the host in `./conf`; edit them and run `docker compose restart worldserver`. Characters and
+The generated `worldserver.conf`/`bnetserver.conf` live on the host in `./conf`; the `*.conf.d` overrides
+are `docker/conf.d` (mounted read-only). Edit either and run `docker compose restart worldserver`. Characters and
 databases stay in the `wowforever_dbdata` volume and survive image rebuilds. Every `Rate.*` is 1 (Blizzard's
-values); solo raids, no attunements and open AQ gates are switched on in `conf/zz-1-wow-forever-realm.conf`.
+values); solo raids, no attunements and open AQ gates are switched on in `docker/conf.d/zz-1-wow-forever-realm.conf`.
 
 ### Updating to upstream fixes
 
