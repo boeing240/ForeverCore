@@ -1,11 +1,11 @@
 #!/bin/bash
-# Первый старт контейнера db: базы и пользователь trinity с паролем из .env (DB_PASSWORD).
-# Остальные .sql в этом каталоге (auth, characters, playerbot, world, hotfixes) выполняются после,
-# в алфавитном порядке, и уже от имени root.
+# First start of the db container: databases plus the trinity user with the password from .env (DB_PASSWORD).
+# The other .sql files in this directory (auth, characters, playerbot, world, hotfixes) run after this,
+# in alphabetical order, as root.
 set -euo pipefail
 
 if [ -z "${DB_PASSWORD:-}" ]; then
-    echo "ERROR: DB_PASSWORD не задан (см. .env)" >&2
+    echo "ERROR: DB_PASSWORD is not set (see .env)" >&2
     exit 1
 fi
 
@@ -26,4 +26,4 @@ GRANT ALL PRIVILEGES ON \`playerbot\`.*  TO 'trinity'@'%';
 FLUSH PRIVILEGES;
 SQL
 
-echo "[db-init] базы и пользователь trinity готовы"
+echo "[db-init] databases and the trinity user are ready"
