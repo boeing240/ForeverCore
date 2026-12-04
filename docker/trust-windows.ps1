@@ -1,7 +1,7 @@
-# Один раз и только с правами администратора: доверить Windows нашему CA и прописать хост логина,
-# чтобы клиент WoW Forever принял сервер.
+# One-time, administrator only: trust our CA on this PC and add the login hostname, so the WoW Forever
+# client accepts the server.
 #   powershell -File docker/trust-windows.ps1
-#   powershell -File docker/trust-windows.ps1 -Remove    (откат)
+#   powershell -File docker/trust-windows.ps1 -Remove    (undo)
 param([switch]$Remove)
 $ErrorActionPreference = 'Stop'
 $root  = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
@@ -20,18 +20,18 @@ if (-not $isAdmin) {
 if ($Remove) {
     Get-ChildItem Cert:\LocalMachine\Root | Where-Object { $_.Subject -like '*WoW Forever Local CA*' } | Remove-Item -Force
     Set-Content $hosts (Get-Content $hosts | Where-Object { $_ -ne $line }) -Encoding ascii
-    Write-Host 'Сертификат и строка hosts удалены.'
+    Write-Host 'Certificate and hosts line removed.'
     exit
 }
 
-if (-not (Test-Path $ca)) { throw "Нет $ca — сначала запусти docker/scripts/make-certs.ps1" }
+if (-not (Test-Path $ca)) { throw "Missing $ca - run docker/scripts/make-certs.ps1 first" }
 $cert = Import-Certificate -FilePath $ca -CertStoreLocation 'Cert:\LocalMachine\Root'
-Write-Host ("CA установлен: {0}" -f $cert.Thumbprint)
+Write-Host ("CA installed: {0}" -f $cert.Thumbprint)
 
 if ((Get-Content $hosts) -notcontains $line) {
     Add-Content $hosts $line -Encoding ascii
-    Write-Host "hosts: добавлено '$line'"
+    Write-Host "hosts: added '$line'"
 } else {
-    Write-Host "hosts: '$line' уже есть"
+    Write-Host "hosts: '$line' already present"
 }
-Write-Host 'Готово. Игру запускать через WoWForeverLauncher.exe (он подставляет ключ мира).'
+Write-Host 'Done. Start the game through WoWForeverLauncher.exe (it injects the world key).'
