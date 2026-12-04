@@ -53,6 +53,8 @@ services:
     command: ["worldserver", "-c", "/etc/forever/worldserver.conf"]
     volumes:
       - ./conf:/etc/forever
+      # the core reads <confdir>.d next to its compiled default config, not next to the -c file
+      - ./docker/conf.d:/opt/forever/etc/worldserver.conf.d:ro
       - type: bind
         source: ${DATA_DIR:?set DATA_DIR in .env}
         target: /data
