@@ -1,13 +1,13 @@
 name: docker-image
 
-# Собирает образ сервера и публикует его в GHCR:
-#   ghcr.io/<owner>/<repo>:forever-bots   (перезаписывается)
-#   ghcr.io/<owner>/<repo>:sha-<short>    (неизменяемый тег под конкретную сборку)
+# Builds the server image and publishes it to GHCR:
+#   ghcr.io/<owner>/<repo>:forever-bots   (moving tag)
+#   ghcr.io/<owner>/<repo>:sha-<short>    (immutable tag for a specific build)
 #
-# Триггеры:
-#   push в ветку docker (правки Dockerfile/конфигов)
-#   расписание: раз в неделю забирает фиксы из апстрима (Karrz1/ForeverCore:forever-bots)
-#   workflow_dispatch: вручную, можно указать ref апстрима
+# Triggers:
+#   push to the docker branch (Dockerfile / config changes)
+#   schedule: once a week it merges upstream fixes (Karrz1/ForeverCore:forever-bots) and rebuilds
+#   workflow_dispatch: manual run, any upstream ref
 
 on:
   push:
@@ -22,7 +22,7 @@ on:
   workflow_dispatch:
     inputs:
       upstream_ref:
-        description: 'Ветка/тег/коммит апстрима для сборки'
+        description: 'Upstream branch/tag/commit to build from'
         required: false
         default: 'forever-bots'
 
@@ -38,15 +38,15 @@ jobs:
   build:
     runs-on: ubuntu-latest
     permissions:
-      contents: write      # подтянуть апстрим в ветку docker
-      packages: write      # пуш в GHCR
+      contents: write      # merge upstream into the docker branch
+      packages: write      # push to GHCR
     steps:
       - name: Checkout
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
 
-      - name: Merge upstream fixes into docker branch
+      - name: Merge upstream fixes into the docker branch
         if: github.event_name != 'push'
         run: |
           set -euo pipefail
@@ -56,9 +56,8 @@ jobs:
           git fetch --depth=50 upstream "${UPSTREAM_REF}"
           if git merge --no-edit "upstream/${UPSTREAM_REF}"; then
             git push origin "HEAD:docker"
-            echo "UPSTREAM_MERGED=1" >> "$GITHUB_ENV"
           else
-            echo "::warning::Конфликт слияния с апстримом — собираю то, что есть в ветке docker."
+            echo "::warning::Merge conflict with upstream - building the docker branch as it is."
             git merge --abort || true
           fi
 
@@ -104,9 +103,9 @@ jobs:
       - name: Summary
         run: |
           {
-            echo "### Образ собран"
+            echo "### Image built"
             echo ""
-            echo "- теги: \`${{ steps.meta.outputs.tags }}\`"
-            echo "- коммит ветки: \`${{ github.sha }}\`"
-            echo "- апстрим: \`${UPSTREAM_REPO}@${UPSTREAM_REF}\`"
+            echo "- tags: `${{ steps.meta.outputs.tags }}`"
+            echo "- branch commit: `${{ github.sha }}`"
+            echo "- upstream: `${UPSTREAM_REPO}@${UPSTREAM_REF}`"
           } >> "$GITHUB_STEP_SUMMARY"
