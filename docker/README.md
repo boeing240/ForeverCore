@@ -111,13 +111,27 @@ docker compose build
 
 Схему базы обновляет сам worldserver при старте (обновления лежат в ядре и применяются из образа).
 
+## Версия клиента
+
+`docker/entrypoint.sh` прописывает `Realm.AlsoAcceptBuilds` (переменная `ACCEPT_BUILDS`, по умолчанию `71139`)
+в `worldserver.conf` и `bnetserver.conf`, а также `Network.SkipBuildAuthKeyCheck = 1` — для 71139 auth-ключ
+неизвестен. Сам реалм остаётся на билде из базы, новый клиент попадает на него через `AlsoAcceptBuilds`.
+Появился новый билд — добавьте его: `ACCEPT_BUILDS=71139,71250 docker compose up -d`.
+
+Конфиги читаются из `/opt/forever/etc/worldserver.conf.d` — ядро ищет каталог `<conf>.d` рядом со своим
+скомпилированным конфигом, **а не** рядом с файлом из `-c`. В этом стеке это `docker/conf.d` (монтируется
+только для чтения): свои оверрайды кладите туда, файлы читаются по алфавиту, побеждает последний.
+
 ## Частые проблемы
 
 - **Лаунчер не находит игру** — он ищет `.build.info` только в Desktop/Downloads/Documents и корнях дисков
   и всего 25 секунд; клиент в `Program Files` часто не успевает найтись — укажите папку один раз вручную,
   она сохраняется в `%APPDATA%\forever-launcher\client.txt`.
 - **Клиент логинится, но список реалмов пуст** — не запущен `worldserver`, либо в `auth.realmlist`
-  `flag != 0`. `docker compose logs worldserver | Select-String "ready"`.
+  `flag != 0`. Ещё реалм скрывается, если его `gamebuild` не совпадает с клиентом: добавьте билд в
+  `Realm.AlsoAcceptBuilds` или выполните `UPDATE auth.realmlist SET gamebuild=<билд> WHERE id=70`.
+- **`WOW51900319` при входе** — билд клиента не принят (см. выше) либо `Network.SkipBuildAuthKeyCheck`
+  равен 0; смотрите `docker compose logs worldserver`. `docker compose logs worldserver | Select-String "ready"`.
 - **WOW51900319 / server identity check failed** — не установлен CA (`trust-windows.ps1`) или
   игра запущена не через лаунчер.
 - **`database structure is not up to date`** — импорт баз не доехал: `docker compose logs db`.
