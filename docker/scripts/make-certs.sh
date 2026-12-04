@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
-# Свой локальный CA + сертификат для trinity.actual.battle.net в docker/certs.
-# Клиент (Windows) должен доверять CA: см. docker/trust-windows.ps1.
+# Local CA plus a certificate for trinity.actual.battle.net in docker/certs.
+# The client (Windows) has to trust the CA: see docker/trust-windows.ps1.
 #   bash docker/scripts/make-certs.sh
 set -euo pipefail
 OUT="${OUT:-$(cd "$(dirname "$0")/../.." && pwd)/docker/certs}"
 mkdir -p "$OUT" && cd "$OUT"
 
 if [ -f chain.pem ] && [ -f server.key ]; then
-    echo "Сертификаты уже есть в $OUT (удалите их, чтобы перевыпустить)."
+    echo "Certificates already exist in $OUT (delete them to reissue)."
     exit 0
 fi
 
@@ -46,5 +46,5 @@ cat server.pem ca.pem > chain.pem
 
 rm -f server.csr
 chmod 600 ca.key server.key
-echo "Готово: $OUT/chain.pem + $OUT/server.key (CA: $OUT/ca.pem)"
-echo "Теперь один раз с правами администратора: powershell -File docker/trust-windows.ps1"
+echo "Done: $OUT/chain.pem + $OUT/server.key (CA: $OUT/ca.pem)"
+echo "Now once as administrator: powershell -File docker/trust-windows.ps1"
