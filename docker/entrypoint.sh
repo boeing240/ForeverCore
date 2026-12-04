@@ -37,6 +37,7 @@ set_key() {
     ' "$file" > "$file.tmp" && mv "$file.tmp" "$file"
 }
 
+configure_worldserver() {
 W="$CONF_DIR/worldserver.conf"
 if [ ! -f "$W" ]; then
     echo "[entrypoint] writing $W from worldserver.conf.dist"
@@ -55,7 +56,10 @@ set_key "$W" LoginDatabaseInfo "\"$DB_HOST;$DB_PORT;$DB_USER;$DB_PASSWORD;auth\"
 set_key "$W" WorldDatabaseInfo "\"$DB_HOST;$DB_PORT;$DB_USER;$DB_PASSWORD;world\""
 set_key "$W" CharacterDatabaseInfo "\"$DB_HOST;$DB_PORT;$DB_USER;$DB_PASSWORD;characters\""
 set_key "$W" HotfixDatabaseInfo "\"$DB_HOST;$DB_PORT;$DB_USER;$DB_PASSWORD;hotfixes\""
+}
 
+
+configure_bnetserver() {
 B="$CONF_DIR/bnetserver.conf"
 if [ ! -f "$B" ]; then
     echo "[entrypoint] writing $B from bnetserver.conf.dist"
@@ -69,5 +73,13 @@ set_key "$B" LoginREST.LocalAddress '"trinity.actual.battle.net"'
 set_key "$B" Realm.CfgContentSetID '137'
 set_key "$B" Realm.AlsoAcceptBuilds "\"$ACCEPT_BUILDS\""
 set_key "$B" LoginDatabaseInfo "\"$DB_HOST;$DB_PORT;$DB_USER;$DB_PASSWORD;auth\""
+}
+
+# Only the file of the binary this container runs: both containers share the conf mount, and two
+# concurrent rewrites of the same file would truncate it.
+case "$(basename "${1:-worldserver}")" in
+    bnetserver) configure_bnetserver ;;
+    *)          configure_worldserver ;;
+esac
 
 exec "$@"
