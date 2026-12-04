@@ -17,31 +17,71 @@ A server for the **WoW Forever client (Classic 1.60.1, build 70938)**, based on 
 [latest release](https://github.com/Karrz1/Karrz-playerbots-wow-forever/releases/latest) (the
 `WoW-Forever-Bots-<version>.zip` file). You turn bots on or off when you start it.
 
-### Run the server in Docker (this fork)
+## Run the server in Docker (this fork)
 
-This fork adds a container image, so you do not need a Windows build or a C++ toolchain to host the server:
+A complete self-hosted server — MySQL, worldserver, bnetserver — in containers, built from this branch
+(`forever-bots`: TrinityCore + the PlayerbotV2 bot module). No Windows build and no C++ toolchain needed;
+the client stays on your PC.
+
+**Image:** `ghcr.io/boeing240/forevercore:forever-bots` (plus immutable `sha-<commit>` tags), built and
+published by [`.github/workflows/docker-image.yml`](.github/workflows/docker-image.yml).
+
+### Quick start
 
 ```powershell
 git clone --depth 1 --branch docker https://github.com/boeing240/ForeverCore.git forever-docker
 cd forever-docker
-cp .env.example .env          # set the passwords, DATA_DIR and CLIENT_DIR
-powershell -File docker/scripts/make-certs.ps1    # local CA + certificate for trinity.actual.battle.net
+cp .env.example .env                              # set DB passwords, DATA_DIR, CLIENT_DIR
+
+powershell -File docker/scripts/make-certs.ps1    # own CA + certificate for trinity.actual.battle.net
+powershell -File docker/trust-windows.ps1         # once, as administrator: trust the CA, add the hosts line
+docker compose run --rm extract                   # maps/vmaps/mmaps from your own client (30-120 min, once)
 powershell -File docker/scripts/fetch-db.ps1      # world/hotfixes from the official DB release + auth/characters/playerbot
-docker compose up -d                              # MySQL + worldserver + bnetserver
+docker compose up -d                              # first start imports the databases (20-40 min)
+docker compose logs -f worldserver | Select-String "ready"
 ```
 
-Game data (maps, vmaps, mmaps) is extracted from your own client once:
-`docker compose run --rm extract`. Accounts are created in the worldserver console
-(`bnetaccount create you@local yourpassword`); the game itself is started with
-`WoWForeverLauncher.exe`, realm `Trinity`, bots with `/fb`.
+Create your account in the server console — `docker attach wf-worldserver`, then
+`bnetaccount create you@local yourpassword` (and `account set gmlevel you@local 3 -1` for GM commands),
+leave the console with `Ctrl+P`, `Ctrl+Q` — **not** `Ctrl+C`.
 
-The image is built from this branch by [`.github/workflows/docker-image.yml`](.github/workflows/docker-image.yml)
-and published as `ghcr.io/boeing240/forevercore:forever-bots` (plus immutable `sha-<commit>` tags).
-The workflow merges `Karrz1/ForeverCore:forever-bots` weekly and rebuilds; run it by hand with
-*Actions → docker-image → Run workflow*, then `docker compose pull && docker compose up -d`.
+Start the game with `WoWForeverLauncher.exe` (it injects the world key into the client), log in to realm
+`Trinity`, open the bot window with `/fb` or call them with `.summon all`.
 
-Full guide — certificates and hosts on Windows, bots, solo raids, updating, troubleshooting:
-[docker/README.md](docker/README.md).
+### Layout
+
+| Path | What it is |
+|---|---|
+| `docker-compose.yml` | db + worldserver + bnetserver, plus the `extract` profile |
+| `Dockerfile` | multi-stage build of the core (`TOOLS=1`, `BUILD_PLAYERBOT_V2=1`) |
+| `docker/entrypoint.sh` | first start: renders `*.conf.dist` into `./conf` with `db`/`/data`/`/logs`/`/certs` |
+| `docker/conf.d/` | realm 70, Classic rules, bot presets — `zz-9-local.conf` is yours, nothing overwrites it |
+| `docker/db/init/` | SQL applied to a fresh MySQL volume |
+| `docker/certs/` | local CA + `trinity.actual.battle.net` certificate |
+| `docker/scripts/` | `fetch-db`, `make-certs` |
+
+Configs live on the host in `./conf`; edit them and run `docker compose restart worldserver`. Characters and
+databases stay in the `wowforever_dbdata` volume and survive image rebuilds. Every `Rate.*` is 1 (Blizzard's
+values); solo raids, no attunements and open AQ gates are switched on in `conf/zz-1-wow-forever-realm.conf`.
+
+### Updating to upstream fixes
+
+The workflow merges `Karrz1/ForeverCore:forever-bots` into this branch every Monday and rebuilds; run it by
+hand with *Actions → docker-image → Run workflow* (`upstream_ref` can be any branch, tag or commit).
+Locally: `docker compose pull && docker compose up -d`. Database updates are applied by worldserver at start.
+
+Building the image yourself instead: `docker compose build` and set `IMAGE=forevercore:local` in `.env`.
+
+### Troubleshooting
+
+- **Login works, realm list is empty** — `worldserver` is not up, or `auth.realmlist.flag != 0`.
+- **WOW51900319 / "server identity check failed"** — the CA is not trusted (`trust-windows.ps1`) or the game
+  was not started through the launcher.
+- **`database structure is not up to date`** — the first import did not finish: `docker compose logs db`.
+- **Ports taken** — 3307 (MySQL, debug only), 8085, 1119, 8081.
+- **Start over** — `docker compose down -v` (characters are lost).
+
+Полное руководство на русском: [docker/README.md](docker/README.md).
 
 ## Build it with us
 
