@@ -1,11 +1,11 @@
-# WoW Forever (ForeverCore) в Docker: база, worldserver, bnetserver.
-# Использование:  cp .env.example .env  ->  заполнить  ->  docker compose up -d
+# WoW Forever (ForeverCore) in Docker: database, worldserver, bnetserver.
+# Usage:  cp .env.example .env  ->  fill it in  ->  docker compose up -d
 name: wowforever
 
 x-server: &server
   image: ${IMAGE:-ghcr.io/boeing240/forevercore:forever-bots}
   restart: unless-stopped
-  # сервер должен сам резолвить имя логина (иначе bnetserver не отдаст реалм)
+  # the server must resolve the login hostname itself, otherwise bnetserver hands out no realm
   extra_hosts:
     - "trinity.actual.battle.net:127.0.0.1"
   depends_on:
@@ -35,10 +35,10 @@ services:
       TZ: ${TZ:-Europe/Moscow}
     volumes:
       - dbdata:/var/lib/mysql
-      # импорт на ПЕРВОМ старте пустого тома: auth, characters, playerbot, world (~614 МБ), hotfixes
+      # imported on the FIRST start of an empty volume: auth, characters, playerbot, world (~614 MB), hotfixes
       - ./docker/db/init:/docker-entrypoint-initdb.d:ro
     ports:
-      - "127.0.0.1:3307:3306"    # только для отладки с хоста
+      - "127.0.0.1:3307:3306"    # host-side debugging only
     healthcheck:
       test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p$$MYSQL_ROOT_PASSWORD --silent"]
       interval: 10s
@@ -72,7 +72,7 @@ services:
       - "1119:1119"   # Battle.net login (TLS)
       - "8081:8081"   # LoginREST
 
-  # Извлечение карт/navmesh из своего клиента (один раз, ~30-120 минут).
+  # Extracts maps/navmesh from your own client (once, ~30-120 minutes).
   #   docker compose run --rm extract
   extract:
     profiles: ["extract"]
