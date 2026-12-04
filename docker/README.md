@@ -40,7 +40,9 @@ docker compose run --rm extract
 ```
 
 `DATA_DIR` в `.env` — куда их положить (по умолчанию `./data`), `CLIENT_DIR` — папка клиента
-(та, где лежит `.build.info`).
+(та, где лежит `.build.info`). Профиль `extract` — самая непроверенная часть стека (запускает апстримный
+`tools/extract_client_data.sh` на смонтированном клиенте Windows); если не сработает, извлеките карты
+Windows-репаком и укажите `DATA_DIR` на результат.
 
 3. **Базы** — world/hotfixes из официального релиза, auth/characters/playerbot из схем апстрима:
 
